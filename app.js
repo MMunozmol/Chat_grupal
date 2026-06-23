@@ -712,6 +712,9 @@ const chatBox = document.getElementById("chatBox");
 const spectatorBanner = document.getElementById("spectatorBanner");
 const mainToolbar = document.getElementById("mainToolbar");
 const typingIndicator = document.getElementById("typingIndicator");
+const mobileOverlay = document.getElementById("mobileOverlay");
+const mainChatSidebar = document.getElementById("mainChatSidebar");
+const usersSidebar = document.getElementById("usersSidebar");
 
 window.setTheme = function(themeName) { document.body.className = themeName; localStorage.setItem('chatTheme', themeName); }
 if (localStorage.getItem('chatTheme')) document.body.className = localStorage.getItem('chatTheme');
@@ -720,6 +723,10 @@ document.getElementById("btnEnterApp").addEventListener("click", () => {
     username = document.getElementById("usernameInput").value.trim(); age = document.getElementById("ageInput").value;
     userGenero = document.querySelector('input[name="genero"]:checked')?.value || ''; userNacionalidad = document.getElementById("nacionalidadInput").value;
     if (!username || !age || !userGenero || !userNacionalidad) { alert("Completa todos los campos del formulario."); return; }
+    
+    // REGISTRAR AL USUARIO GLOBALMENTE PARA PODER RECIBIR MENSAJES AUNQUE ESTÉ EN EL LOBBY
+    socket.emit("registerUser", username);
+    
     userBio = '';
     document.getElementById("lobbyNameDisplay").innerText = username; document.getElementById("perfilNombre").innerText = username;
     document.querySelectorAll('.user-avatar-img').forEach(img => img.src = activeAvatar);
@@ -759,15 +766,51 @@ window.entrarModoEspectador = function(nuevaSala) {
     socket.emit("spectateRoom", { username, avatar: userAvatar, room, genero: userGenero, nacionalidad: userNacionalidad, bio: userBio });
     document.getElementById("roomTitle").innerText = `Sala: ${room}`; chatBox.innerHTML = ''; lobbyContainer.classList.add("d-none"); chatContainer.classList.remove("d-none");
     spectatorBanner.style.display = "block"; mainToolbar.classList.add("d-none"); document.getElementById("reactionBar").classList.add("d-none");
+    
+    // Auto cerrar menús en celular al entrar a sala
+    mainChatSidebar?.classList.remove("show-sidebar");
+    usersSidebar?.classList.add("d-none");
+    usersSidebar?.classList.remove("d-flex");
+    mobileOverlay?.classList.add("d-none");
 };
 
 document.getElementById("btnJoinActive").addEventListener("click", () => { socket.emit("joinActiveRoom"); spectatorBanner.style.display = "none"; mainToolbar.classList.remove("d-none"); document.getElementById("reactionBar").classList.remove("d-none"); });
 document.getElementById("btnCreateRoomLobby").addEventListener("click", () => { const r = document.getElementById("newLobbyRoomInput").value.trim(); if (r) { socket.emit("createRoom", r); document.getElementById("newLobbyRoomInput").value = ''; ganarTokens(5); } });
 document.getElementById("btnCreateRoomSidebar").addEventListener("click", () => { const r = document.getElementById("newRoomInput").value.trim(); if (r) { socket.emit("createRoom", r); document.getElementById("newRoomInput").value = ''; ganarTokens(5); } });
-document.getElementById("btnExitLobby").addEventListener("click", () => { chatContainer.classList.add("d-none"); lobbyContainer.classList.remove("d-none"); room = ""; });
 
-document.getElementById("toggleUsersBtn").addEventListener("click", () => { const sidebar = document.getElementById("usersSidebar"); sidebar.classList.toggle("d-none"); sidebar.classList.toggle("d-flex"); });
-document.getElementById("closeUsersSidebar")?.addEventListener("click", () => { const sidebar = document.getElementById("usersSidebar"); sidebar.classList.add("d-none"); sidebar.classList.remove("d-flex"); });
+document.getElementById("btnExitLobby").addEventListener("click", () => { 
+    chatContainer.classList.add("d-none"); lobbyContainer.classList.remove("d-none"); room = ""; 
+    mainChatSidebar?.classList.remove("show-sidebar");
+    mobileOverlay?.classList.add("d-none");
+});
+
+// EVENTOS DE BOTONES MENÚ MÓVIL
+document.getElementById("toggleSidebarBtn")?.addEventListener("click", () => {
+    mainChatSidebar.classList.add("show-sidebar");
+    mobileOverlay.classList.remove("d-none");
+});
+document.getElementById("closeSidebarBtn")?.addEventListener("click", () => {
+    mainChatSidebar.classList.remove("show-sidebar");
+    mobileOverlay.classList.add("d-none");
+});
+
+document.getElementById("toggleUsersBtn")?.addEventListener("click", () => { 
+    usersSidebar.classList.remove("d-none"); 
+    usersSidebar.classList.add("d-flex"); 
+    mobileOverlay.classList.remove("d-none");
+});
+document.getElementById("closeUsersSidebar")?.addEventListener("click", () => { 
+    usersSidebar.classList.add("d-none"); 
+    usersSidebar.classList.remove("d-flex"); 
+    mobileOverlay.classList.add("d-none");
+});
+
+mobileOverlay?.addEventListener("click", () => {
+    mainChatSidebar?.classList.remove("show-sidebar");
+    usersSidebar?.classList.add("d-none");
+    usersSidebar?.classList.remove("d-flex");
+    mobileOverlay.classList.add("d-none");
+});
 
 socket.on("roomUsers", (users) => {
     usuariosEnSala = users;

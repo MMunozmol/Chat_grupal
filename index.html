@@ -9,10 +9,10 @@
 </head>
 <body class="theme-default">
 
-    <!-- CONTENEDOR DE NOTIFICACIONES (TOASTS) -->
-    <div id="toastContainer" class="position-fixed p-3" style="z-index: 10600; top: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px;"></div>
+    <div id="toastContainer" class="position-fixed p-3" style="z-index: 10700; top: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px;"></div>
 
-    <!-- OVERLAY TIENDA -->
+    <div id="mobileOverlay" class="d-none" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); z-index: 1040; backdrop-filter: blur(2px);"></div>
+
     <div id="shopOverlay" class="auth-overlay d-none">
         <div class="glass-panel p-4 shadow-lg d-flex flex-column" style="width: 800px; max-width: 95vw; max-height: 90vh;">
             <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
@@ -26,8 +26,7 @@
         </div>
     </div>
 
-    <!-- OVERLAY SELECTOR DE AVATAR -->
-    <div id="avatarOverlay" class="auth-overlay d-none" style="z-index: 10000;">
+    <div id="avatarOverlay" class="auth-overlay d-none" style="z-index: 10600;">
         <div class="glass-panel p-4 shadow-lg d-flex flex-column" style="width: 500px; max-width: 95vw; max-height: 80vh;">
             <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
                 <h3 class="theme-text m-0 fw-bold">🖌️ Seleccionar Avatar</h3>
@@ -37,7 +36,6 @@
         </div>
     </div>
     
-    <!-- OVERLAY MIS AMIGOS -->
     <div id="amigosOverlay" class="auth-overlay d-none">
         <div class="glass-panel p-4 shadow-lg d-flex flex-column" style="width: 500px; max-width: 95vw; max-height: 80vh;">
             <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
@@ -48,7 +46,6 @@
         </div>
     </div>
 
-    <!-- OVERLAY AJUSTES -->
     <div id="settingsOverlay" class="auth-overlay d-none">
         <div class="glass-panel p-4 shadow-lg d-flex flex-column" style="width: 700px; max-width: 95vw; max-height: 90vh;">
             <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
@@ -106,7 +103,6 @@
         </div>
     </div>
 
-    <!-- MODAL PERFIL INTERACTIVO -->
     <div class="modal fade" id="perfilModal" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content glass-panel theme-text">
@@ -132,8 +128,7 @@
         </div>
     </div>
 
-    <!-- VENTANA DE CHAT PRIVADO FLOTANTE CON TOOLBAR FULL -->
-    <div id="privateChatWindow" class="glass-panel d-none" style="position: fixed; bottom: 20px; right: 20px; width: 340px; height: 480px; z-index: 10500; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--accent-color); box-shadow: 0 10px 30px rgba(0,0,0,0.5); background: var(--bg-color);">
+    <div id="privateChatWindow" class="glass-panel d-none" style="position: fixed; bottom: 20px; right: 20px; width: 340px; height: 480px; z-index: 10650; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--accent-color); box-shadow: 0 10px 30px rgba(0,0,0,0.5); background: var(--bg-color);">
         <div class="d-flex justify-content-between align-items-center p-3 bg-dark border-bottom border-secondary" style="height: 50px;">
             <div class="d-flex align-items-center gap-2">
                 <span class="fs-5">💬</span>
@@ -143,8 +138,7 @@
         </div>
         
         <div id="privateChatMessages" class="flex-grow-1 p-3 custom-scroll" style="overflow-y: auto; background: rgba(0,0,0,0.2); display: flex; flex-direction: column;">
-            <!-- Mensajes privados renderizados aquí -->
-        </div>
+            </div>
 
         <div class="p-2 bg-dark border-top border-secondary d-flex flex-column gap-2 position-relative">
             <div class="d-flex gap-1">
@@ -166,7 +160,6 @@
         </div>
     </div>
 
-    <!-- OVERLAY LOGIN -->
     <div id="authOverlay" class="auth-overlay">
         <div class="glass-panel p-5 shadow-lg" style="width: 460px; max-width: 95vw; border-radius: 24px; background: var(--panel-color); backdrop-filter: blur(20px);">
             <div class="text-center mb-4">
@@ -232,7 +225,6 @@
         </div>
     </div>
 
-    <!-- LOBBY -->
     <div id="lobbyContainer" class="d-none h-100 d-flex justify-content-center align-items-center">
         <div class="glass-panel d-flex flex-wrap shadow-lg p-0 overflow-hidden" style="width: 960px; max-width: 95vw; border-radius: 24px; background: var(--panel-color); backdrop-filter: blur(20px);">
             <div class="col-12 col-md-5 text-center border-end border-secondary position-relative pb-4">
@@ -274,9 +266,14 @@
         </div>
     </div>
 
-    <!-- CHAT -->
     <div id="chatContainer" class="d-none">
-        <aside class="chat-sidebar glass-panel">
+        
+        <aside class="chat-sidebar glass-panel" id="mainChatSidebar">
+            <div class="d-flex justify-content-between align-items-center mb-2 d-lg-none">
+                <h6 class="text-secondary text-uppercase fw-bold m-0" style="font-size: 0.85rem;">Menú Principal</h6>
+                <button id="closeSidebarBtn" class="btn-close btn-close-white"></button>
+            </div>
+
             <div class="text-center mb-2 mt-2">
                 <img id="chatSidebarAvatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=Default" class="rounded-circle mb-2 shadow user-avatar-img" style="width: 80px; height: 80px; object-fit: cover; border: 2px solid #3b82f6;">
                 <h5 id="perfilNombre" class="theme-text mb-0 text-capitalize fw-bold"></h5>
@@ -317,7 +314,10 @@
 
         <main class="chat-main glass-panel position-relative">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h4 id="roomTitle" class="m-0 text-info fw-bold"></h4>
+                <div class="d-flex align-items-center gap-2">
+                    <button id="toggleSidebarBtn" class="btn btn-sm btn-outline-secondary d-lg-none" title="Abrir Menú">☰</button>
+                    <h4 id="roomTitle" class="m-0 text-info fw-bold"></h4>
+                </div>
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge bg-secondary" id="userCountBadge">0 conectados</span>
                     <button id="toggleUsersBtn" class="btn btn-sm btn-outline-secondary d-lg-none" title="Ver usuarios">👥</button>
