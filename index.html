@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Chat Pro</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-default">
+
+    <!-- CONTENEDOR DE NOTIFICACIONES (TOASTS) -->
+    <div id="toastContainer" class="position-fixed p-3" style="z-index: 10600; top: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px;"></div>
+
+    <!-- OVERLAY TIENDA -->
+    <div id="shopOverlay" class="auth-overlay d-none">
+        <div class="glass-panel p-4 shadow-lg d-flex flex-column" style="width: 800px; max-width: 95vw; max-height: 90vh;">
+            <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
+                <h3 class="theme-text m-0 fw-bold">🛒 Tienda de Recompensas</h3>
+                <div class="d-flex gap-3 align-items-center">
+                    <div class="badge bg-warning text-dark fs-6 px-3 py-2 rounded-pill shadow"><span id="shopTokenDisplay">0</span> 🪙</div>
+                    <button id="btnCloseShop" class="btn btn-outline-danger btn-sm fw-bold px-3">Cerrar</button>
+                </div>
+            </div>
+            <div class="row overflow-auto custom-scroll flex-grow-1 g-3 pb-2" id="shopItemsContainer"></div>
+        </div>
+    </div>
+
+    <!-- OVERLAY SELECTOR DE AVATAR -->
+    <div id="avatarOverlay" class="auth-overlay d-none" style="z-index: 10000;">
+        <div class="glass-panel p-4 shadow-lg d-flex flex-column" style="width: 500px; max-width: 95vw; max-height: 80vh;">
+            <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
+                <h3 class="theme-text m-0 fw-bold">🖌️ Seleccionar Avatar</h3>
+                <button id="btnCloseAvatarSelector" class="btn btn-outline-danger btn-sm fw-bold px-3">Cerrar</button>
+            </div>
+            <div class="row overflow-auto custom-scroll flex-grow-1 g-3 pb-2" id="avatarSelectorContainer"></div>
+        </div>
+    </div>
+    
+    <!-- OVERLAY MIS AMIGOS -->
+    <div id="amigosOverlay" class="auth-overlay d-none">
+        <div class="glass-panel p-4 shadow-lg d-flex flex-column" style="width: 500px; max-width: 95vw; max-height: 80vh;">
+            <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
+                <h3 class="theme-text m-0 fw-bold">👥 Mis Amigos</h3>
+                <button id="btnCloseAmigos" class="btn btn-outline-danger btn-sm fw-bold px-3">Cerrar</button>
+            </div>
+            <div class="overflow-auto custom-scroll flex-grow-1" id="amigosListContainer"></div>
+        </div>
+    </div>
+
+    <!-- OVERLAY AJUSTES -->
+    <div id="settingsOverlay" class="auth-overlay d-none">
+        <div class="glass-panel p-4 shadow-lg d-flex flex-column" style="width: 700px; max-width: 95vw; max-height: 90vh;">
+            <div class="d-flex justify-content-between align-items-center mb-4 border-bottom border-secondary pb-3">
+                <h3 class="theme-text m-0 fw-bold">⚙️ Ajustes</h3>
+                <button id="btnCloseSettings" class="btn btn-outline-danger btn-sm fw-bold px-3">Cerrar</button>
+            </div>
+            <div class="overflow-auto custom-scroll flex-grow-1 pe-2">
+                <h5 class="theme-text fw-bold mb-3">Perfil</h5>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3 text-center">
+                        <img id="settingsAvatarPreview" src="https://api.dicebear.com/7.x/bottts/svg?seed=Default" class="rounded-circle shadow user-avatar-img" style="width:80px;height:80px;object-fit:cover;border:2px solid var(--accent-color);">
+                        <button class="btn btn-sm btn-outline-primary mt-2 w-100" onclick="abrirSelectorAvatar()">Cambiar avatar</button>
+                    </div>
+                    <div class="col-md-9">
+                        <div class="mb-2">
+                            <label class="text-secondary small fw-bold">Nombre de usuario</label>
+                            <input id="settingsUsername" type="text" class="form-control bg-dark border-secondary theme-text">
+                        </div>
+                        <div>
+                            <label class="text-secondary small fw-bold">Biografía</label>
+                            <textarea id="settingsBio" class="form-control bg-dark border-secondary theme-text" rows="2"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <h5 class="theme-text fw-bold mb-3">Apariencia</h5>
+                <div class="mb-3">
+                    <label class="text-secondary small fw-bold d-block mb-2">Temas</label>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button class="theme-btn theme-color-default settings-theme-btn" data-theme="theme-default" title="Default"></button>
+                        <button class="theme-btn theme-color-light settings-theme-btn" data-theme="theme-light" title="Claro"></button>
+                        <button class="theme-btn theme-color-cyber settings-theme-btn" data-theme="theme-cyber" title="Cyber"></button>
+                        <button class="theme-btn theme-color-forest settings-theme-btn" data-theme="theme-forest" title="Forest"></button>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="text-secondary small fw-bold d-block mb-2">Fondos</label>
+                    <div class="d-flex gap-2 flex-wrap" id="settingsFondosContainer"></div>
+                </div>
+                <h5 class="theme-text fw-bold mb-3">Preferencias</h5>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="toggleFloatingReactions" checked>
+                    <label class="form-check-label theme-text" for="toggleFloatingReactions">Mostrar reacciones flotantes en el chat</label>
+                </div>
+                <h5 class="theme-text fw-bold mb-3">Estadísticas</h5>
+                <div class="d-flex flex-wrap gap-4 mb-4">
+                    <div><span class="text-secondary">Nivel:</span> <strong id="settingsLevel" class="theme-text">1</strong></div>
+                    <div><span class="text-secondary">XP:</span> <strong id="settingsXP" class="theme-text">0 / 100</strong></div>
+                    <div><span class="text-secondary">Tokens:</span> <strong id="settingsTokenDisplay" class="theme-text">0</strong> 🪙</div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button id="btnGoShopFromSettings" class="btn btn-warning fw-bold">🛒 Ir a la Tienda</button>
+                    <button id="btnSaveSettings" class="btn btn-success fw-bold">Guardar Cambios</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PERFIL INTERACTIVO -->
+    <div class="modal fade" id="perfilModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content glass-panel theme-text">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title">👤 Perfil de usuario</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img id="perfilModalAvatar" src="" class="rounded-circle shadow mb-3" style="width:100px;height:100px;object-fit:cover;border:2px solid var(--accent-color);">
+                    <h4 id="perfilModalNombre" class="fw-bold"></h4>
+                    <hr class="border-secondary">
+                    <p><strong>Género:</strong> <span id="perfilModalGenero"></span></p>
+                    <p><strong>Nacionalidad:</strong> <span id="perfilModalNacionalidad"></span></p>
+                    <p><strong>Biografía:</strong><br><span id="perfilModalBio" class="fst-italic"></span></p>
+                </div>
+                <div class="modal-footer border-secondary justify-content-center gap-2 flex-wrap">
+                    <button id="btnInvitarPerfil" class="btn btn-sm btn-info fw-bold text-dark">📩 Invitar a Sala</button>
+                    <button id="btnPrivadoPerfil" class="btn btn-sm btn-primary fw-bold text-white">💬 Mensaje Privado</button>
+                    <button id="btnAmigoPerfil" class="btn btn-sm btn-warning fw-bold text-dark">➕ Enviar Amistad</button>
+                    <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VENTANA DE CHAT PRIVADO FLOTANTE CON TOOLBAR FULL -->
+    <div id="privateChatWindow" class="glass-panel d-none" style="position: fixed; bottom: 20px; right: 20px; width: 340px; height: 480px; z-index: 10500; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--accent-color); box-shadow: 0 10px 30px rgba(0,0,0,0.5); background: var(--bg-color);">
+        <div class="d-flex justify-content-between align-items-center p-3 bg-dark border-bottom border-secondary" style="height: 50px;">
+            <div class="d-flex align-items-center gap-2">
+                <span class="fs-5">💬</span>
+                <strong id="privateChatTitle" class="theme-text m-0">Usuario</strong>
+            </div>
+            <button class="btn-close btn-close-white" onclick="cerrarChatPrivado()"></button>
+        </div>
+        
+        <div id="privateChatMessages" class="flex-grow-1 p-3 custom-scroll" style="overflow-y: auto; background: rgba(0,0,0,0.2); display: flex; flex-direction: column;">
+            <!-- Mensajes privados renderizados aquí -->
+        </div>
+
+        <div class="p-2 bg-dark border-top border-secondary d-flex flex-column gap-2 position-relative">
+            <div class="d-flex gap-1">
+                <button id="privLocBtn" class="btn btn-sm btn-outline-info" title="Ubicación">📍</button>
+                <button id="privAudioBtn" class="btn btn-sm btn-outline-danger" title="Grabar Audio">🎤</button>
+                <button id="privFileBtn" class="btn btn-sm btn-outline-secondary" title="Archivo/Imagen">📎</button>
+                <button id="privEmojiBtn" class="btn btn-sm btn-outline-warning" title="Emojis">😊</button>
+            </div>
+            
+            <div id="privEmojiContainer" class="d-none position-absolute" style="bottom: 85px; left: 10px; z-index: 99999;">
+                <emoji-picker></emoji-picker>
+            </div>
+
+            <div class="d-flex gap-2">
+                <input type="text" id="privateChatInput" class="form-control form-control-sm theme-text bg-dark border-secondary" placeholder="Mensaje..." style="border-radius: 8px;">
+                <button class="btn btn-sm btn-primary fw-bold" onclick="enviarMensajePrivadoUI()">Enviar</button>
+            </div>
+            <input type="file" id="privFileInput" hidden>
+        </div>
+    </div>
+
+    <!-- OVERLAY LOGIN -->
+    <div id="authOverlay" class="auth-overlay">
+        <div class="glass-panel p-5 shadow-lg" style="width: 460px; max-width: 95vw; border-radius: 24px; background: var(--panel-color); backdrop-filter: blur(20px);">
+            <div class="text-center mb-4">
+                <div class="d-inline-block rounded-circle bg-primary bg-opacity-25 p-3 mb-2">
+                    <span style="font-size: 2.5rem;">💬</span>
+                </div>
+                <h3 class="fw-bold theme-text">Bienvenido</h3>
+                <p class="text-secondary">Completa tus datos para ingresar</p>
+            </div>
+            <div class="text-start mb-2">
+                <label class="text-secondary small mb-1 ps-1 fw-bold"><i class="bi bi-person"></i> Nombre de usuario</label>
+                <input id="usernameInput" type="text" class="form-control bg-dark border-secondary py-2 theme-text" placeholder="Ej: Martín" style="border-radius: 12px;">
+            </div>
+            <div class="text-start mb-2">
+                <label class="text-secondary small mb-1 ps-1 fw-bold"><i class="bi bi-calendar3"></i> Edad</label>
+                <input id="ageInput" type="number" class="form-control bg-dark border-secondary py-2 theme-text" placeholder="13+" style="border-radius: 12px;">
+            </div>
+            <div class="text-start mb-2">
+                <label class="text-secondary small mb-1 ps-1 fw-bold">Género</label>
+                <div class="d-flex gap-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="genero" id="generoMasculino" value="Masculino">
+                        <label class="form-check-label theme-text" for="generoMasculino">Masculino</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="genero" id="generoFemenino" value="Femenino">
+                        <label class="form-check-label theme-text" for="generoFemenino">Femenino</label>
+                    </div>
+                </div>
+            </div>
+            <div class="text-start mb-3">
+                <label class="text-secondary small mb-1 ps-1 fw-bold"><i class="bi bi-globe2"></i> Nacionalidad</label>
+                <select id="nacionalidadInput" class="form-control bg-dark border-secondary theme-text" style="border-radius: 12px;">
+                    <option value="">Selecciona un país</option>
+                    <option value="Argentina">Argentina</option>
+                    <option value="Bolivia">Bolivia</option>
+                    <option value="Brasil">Brasil</option>
+                    <option value="Chile">Chile</option>
+                    <option value="Colombia">Colombia</option>
+                    <option value="Costa Rica">Costa Rica</option>
+                    <option value="Cuba">Cuba</option>
+                    <option value="Ecuador">Ecuador</option>
+                    <option value="El Salvador">El Salvador</option>
+                    <option value="España">España</option>
+                    <option value="Guatemala">Guatemala</option>
+                    <option value="Honduras">Honduras</option>
+                    <option value="México">México</option>
+                    <option value="Nicaragua">Nicaragua</option>
+                    <option value="Panamá">Panamá</option>
+                    <option value="Paraguay">Paraguay</option>
+                    <option value="Perú">Perú</option>
+                    <option value="República Dominicana">República Dominicana</option>
+                    <option value="Uruguay">Uruguay</option>
+                    <option value="Venezuela">Venezuela</option>
+                    <option value="Estados Unidos">Estados Unidos</option>
+                    <option value="Canadá">Canadá</option>
+                    <option value="Otro">Otro</option>
+                </select>
+            </div>
+            <button id="btnEnterApp" class="btn btn-primary w-100 py-2 fw-bold fs-5 shadow" style="border-radius: 12px; background: linear-gradient(135deg, #3b82f6, #8b5cf6); border: none;">
+                🚀 Entrar al Lobby
+            </button>
+        </div>
+    </div>
+
+    <!-- LOBBY -->
+    <div id="lobbyContainer" class="d-none h-100 d-flex justify-content-center align-items-center">
+        <div class="glass-panel d-flex flex-wrap shadow-lg p-0 overflow-hidden" style="width: 960px; max-width: 95vw; border-radius: 24px; background: var(--panel-color); backdrop-filter: blur(20px);">
+            <div class="col-12 col-md-5 text-center border-end border-secondary position-relative pb-4">
+                <div class="profile-header" style="height: 120px; background: linear-gradient(135deg, var(--accent-color), #8b5cf6, #ec4899); border-radius: 24px 0 0 0;"></div>
+                <div class="d-flex justify-content-end px-3 pt-2 position-absolute top-0 end-0 gap-2">
+                    <button id="btnOpenAmigosLobby" class="btn btn-sm btn-info rounded-pill px-3 fw-bold" title="Mis Amigos">👥</button>
+                    <button id="btnOpenSettingsLobby" class="btn btn-sm btn-outline-secondary rounded-pill px-3" title="Ajustes">⚙️</button>
+                    <button id="btnOpenShopLobby" class="btn btn-sm btn-warning rounded-pill px-3 fw-bold" title="Tienda">🛒</button>
+                </div>
+                <div class="avatar-edit-wrapper mx-auto mb-2 position-relative" id="avatarContainer" title="Cambiar avatar" style="margin-top: -60px; z-index: 2; cursor:pointer;">
+                    <img id="lobbyAvatarPreview" src="https://api.dicebear.com/7.x/bottts/svg?seed=Default" class="rounded-circle shadow-lg bg-dark user-avatar-img" style="width: 120px; height: 120px; object-fit: cover; border: 4px solid rgba(255,255,255,0.2);">
+                    <div class="edit-badge">🖌️</div>
+                </div>
+                <h3 id="lobbyNameDisplay" class="theme-text text-capitalize mb-0 fw-bold px-3"></h3>
+                <div class="mt-2 mb-3"><span class="badge bg-warning text-dark px-3 py-1 rounded-pill shadow-sm"><span id="lobbyTokenDisplay">0</span> 🪙 Tokens</span></div>
+                <div class="px-4">
+                    <textarea id="bioInput" class="form-control bg-dark border-secondary text-center custom-scroll theme-text mb-3" placeholder="Escribe algo sobre ti aquí..." rows="2" style="resize: none; border-radius: 12px; font-size: 0.9rem;"></textarea>
+                    <div id="lobbyFondosSection" class="mb-3 p-2 bg-dark rounded border border-secondary">
+                        <h6 class="text-secondary text-uppercase mb-2 fw-bold" style="font-size: 0.7rem;">🎨 Mis Fondos</h6>
+                        <div class="d-flex gap-2 justify-content-center flex-wrap" id="lobbyFondosContainer"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-7 d-flex flex-column p-4 p-md-5 bg-opacity-50" style="background: rgba(15, 23, 42, 0.4);">
+                <div class="d-flex justify-content-between align-items-end mb-4">
+                    <div>
+                        <h2 class="mb-1 fw-bold theme-text">📌 Explorar Salas</h2>
+                        <p class="text-secondary m-0" style="font-size: 0.9rem;">Únete a una comunidad existente</p>
+                    </div>
+                </div>
+                <div id="lobbyRoomsContainer" class="d-flex flex-column gap-2 mb-4 overflow-auto custom-scroll pe-2" style="max-height: 280px; flex-grow: 1;"></div>
+                <hr class="border-secondary mt-auto">
+                <p class="text-secondary small mb-2 fw-bold">¿No encuentras lo que buscas?</p>
+                <div class="input-group">
+                    <input id="newLobbyRoomInput" class="form-control bg-dark border-secondary theme-text" placeholder="Nombre de la nueva sala..." style="border-radius: 12px 0 0 12px;">
+                    <button id="btnCreateRoomLobby" class="btn btn-info fw-bold px-4" style="border-radius: 0 12px 12px 0;">Crear</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHAT -->
+    <div id="chatContainer" class="d-none">
+        <aside class="chat-sidebar glass-panel">
+            <div class="text-center mb-2 mt-2">
+                <img id="chatSidebarAvatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=Default" class="rounded-circle mb-2 shadow user-avatar-img" style="width: 80px; height: 80px; object-fit: cover; border: 2px solid #3b82f6;">
+                <h5 id="perfilNombre" class="theme-text mb-0 text-capitalize fw-bold"></h5>
+                <div class="mt-2 px-3">
+                    <div class="d-flex justify-content-center gap-2 mb-1">
+                        <span id="levelBadgeDisplay" class="badge bg-primary text-white fw-bold shadow-sm px-2 rounded">Nv. 1</span>
+                        <span class="badge bg-warning text-dark fw-bold shadow-sm px-2 rounded"><span id="sidebarTokenDisplay">0</span> 🪙</span>
+                    </div>
+                    <div class="xp-bar-container"><div id="xpBarFill" class="xp-bar-fill"></div></div>
+                    <small id="xpTextDisplay" class="text-info fw-bold" style="font-size: 0.7rem;">0 / 100 XP</small>
+                </div>
+                <small id="perfilBio" class="text-secondary mt-2 d-block fst-italic lh-sm" style="font-size: 0.8rem;"></small>
+            </div>
+            <h6 class="text-secondary text-uppercase mb-2 mt-3 fw-bold text-center" style="font-size: 0.75rem;">Temas</h6>
+            <div class="d-flex gap-2 mb-3 justify-content-center" id="themeButtons">
+                <button class="theme-btn theme-color-default" onclick="setTheme('theme-default')" title="Default"></button>
+                <button class="theme-btn theme-color-light" onclick="setTheme('theme-light')" title="Claro"></button>
+                <button class="theme-btn theme-color-cyber" onclick="setTheme('theme-cyber')" title="Cyber"></button>
+                <button class="theme-btn theme-color-forest" onclick="setTheme('theme-forest')" title="Forest"></button>
+            </div>
+            <div id="fondosSection" class="d-none">
+                <h6 class="text-secondary text-uppercase mb-2 fw-bold text-center" style="font-size: 0.75rem;">Mis Fondos</h6>
+                <div class="d-flex gap-2 mb-3 justify-content-center flex-wrap" id="backgroundButtons"></div>
+            </div>
+            <hr class="border-secondary mb-2 mt-0">
+            <h6 class="text-secondary text-uppercase mb-2 fw-bold" style="font-size: 0.75rem;">Salas</h6>
+            <div id="sidebarRoomList" class="d-flex flex-column gap-2 mb-3 overflow-auto custom-scroll pe-2" style="max-height: 250px;"></div>
+            <div class="input-group mb-4">
+                <input id="newRoomInput" class="form-control bg-dark border-secondary form-control-sm theme-text" placeholder="Crear...">
+                <button id="btnCreateRoomSidebar" class="btn btn-sm btn-info fw-bold">+</button>
+            </div>
+            <div class="d-flex gap-2">
+                <button id="btnOpenAmigosSidebar" class="btn btn-sm btn-outline-info fw-bold" title="Mis Amigos">👥</button>
+                <button id="btnOpenSettingsSidebar" class="btn btn-sm btn-outline-secondary fw-bold" title="Ajustes">⚙️</button>
+                <button id="btnExitLobby" class="btn btn-outline-danger w-100 fw-bold">Volver al Lobby</button>
+            </div>
+        </aside>
+
+        <main class="chat-main glass-panel position-relative">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 id="roomTitle" class="m-0 text-info fw-bold"></h4>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-secondary" id="userCountBadge">0 conectados</span>
+                    <button id="toggleUsersBtn" class="btn btn-sm btn-outline-secondary d-lg-none" title="Ver usuarios">👥</button>
+                </div>
+            </div>
+            <div id="recordingStatus" class="text-danger mb-2 fw-bold" style="display:none;">🔴 Grabando audio...</div>
+            <div id="chatBox" class="custom-scroll"></div>
+            <div id="spectatorBanner" class="p-3 mb-0 text-center glass-panel" style="background: rgba(234, 179, 8, 0.15); border: 1px solid #eab308; display: none;">
+                <span class="text-warning me-3">👁️ Modo Espectador activado.</span>
+                <button id="btnJoinActive" class="btn btn-warning fw-bold text-dark btn-sm px-4 shadow">Unirme para chatear</button>
+            </div>
+            <div class="d-flex gap-2 mb-2 px-2" id="reactionBar">
+                <button class="btn btn-sm btn-outline-secondary rounded-pill fw-bold" onclick="sendReaction('❤️')">❤️</button>
+                <button class="btn btn-sm btn-outline-secondary rounded-pill fw-bold" onclick="sendReaction('😂')">😂</button>
+                <button class="btn btn-sm btn-outline-secondary rounded-pill fw-bold" onclick="sendReaction('🚀')">🚀</button>
+                <button class="btn btn-sm btn-outline-secondary rounded-pill fw-bold" onclick="sendReaction('🔥')">🔥</button>
+            </div>
+            <div id="typingIndicator" class="text-info small fst-italic fw-bold mb-1 ps-2" style="display: none; height: 20px;"></div>
+            <div class="toolbar" id="mainToolbar">
+                <button id="locBtn" class="btn btn-outline-info" title="Compartir Ubicación">📍</button>
+                <button id="audioBtn" class="btn btn-outline-danger" title="Grabar Audio">🎤</button>
+                <button id="fileBtn" class="btn btn-outline-secondary" title="Enviar Archivo">📎</button>
+                <div class="menu-wrapper">
+                    <button id="emojiBtn" class="btn btn-outline-warning" title="Emojis">😊</button>
+                    <div id="emojiContainer"><emoji-picker></emoji-picker></div>
+                </div>
+                <div class="menu-wrapper">
+                    <button id="openStickersBtn" class="btn btn-outline-warning d-none" title="Stickers Comprados">⭐</button>
+                    <div id="stickerContainer">
+                        <h6 class="theme-text text-center mb-2 mt-1" style="font-size: 0.8rem;">Mis Stickers</h6>
+                        <div class="sticker-grid" id="stickerGridContainer"></div>
+                    </div>
+                </div>
+                <input id="messageInput" class="form-control theme-text" placeholder="Escribe un mensaje...">
+                <button id="sendBtn" class="btn btn-primary px-4 fw-bold">Enviar</button>
+            </div>
+        </main>
+
+        <aside class="users-sidebar glass-panel d-none d-lg-flex flex-column p-3" id="usersSidebar">
+            <div class="d-flex justify-content-between align-items-center mb-2 d-lg-none">
+                <h6 class="text-secondary text-uppercase fw-bold" style="font-size: 0.75rem;">👥 Usuarios</h6>
+                <button id="closeUsersSidebar" class="btn-close btn-close-white"></button>
+            </div>
+            <h6 class="text-secondary text-uppercase mb-3 fw-bold d-none d-lg-block" style="font-size: 0.75rem;">👥 En la sala (<span id="userCount">0</span>)</h6>
+            <div id="roomUsersList" class="d-flex flex-column gap-3 overflow-auto custom-scroll pe-2"></div>
+        </aside>
+    </div>
+
+    <input type="file" id="fileInput" hidden>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@1/index.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
